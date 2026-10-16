@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#b7c4d2" />
+    <meta name="description" content="Current service maintenance status." />
+    <title>Maintenance</title>
+  </head>
+  <body>
+    <div class="ambient" aria-hidden="true">
+      <img class="background__fill" alt="" />
+    </div>
+    <div class="composition">
+      <div class="background" aria-hidden="true">
+        <img class="background__frame" alt="" />
+      </div>
+      <main class="page">
+        <header class="alert"><h1 class="alert__title" id="headline"></h1></header>
+        <div class="content">
+          <p class="message" id="message"></p>
+          <section class="countdown-section" aria-labelledby="countdown-title">
+            <h2 class="section-title" id="countdown-title"></h2>
+            <div class="countdown" id="countdown" role="timer" aria-live="off">
+              <span class="countdown__days"><span id="days">0</span><span class="countdown__unit"></span></span>
+              <span id="clock">00:00:00</span>
+            </div>
+            <p class="status" id="status" aria-live="polite"></p>
+          </section>
+          <a class="community-link" id="community-link" href="#"></a>
+          <section class="promos" id="promos" aria-labelledby="promos-title">
+            <h2 class="section-title" id="promos-title"></h2>
+            <div class="promos__grid">
+              <a class="promo-card" id="promo-one" href="#">
+                <span class="promo-card__title" id="promo-one-title"></span>
+                <span class="promo-card__arrow" aria-hidden="true">→</span>
+              </a>
+              <a class="promo-card" id="promo-two" href="#">
+                <span class="promo-card__title" id="promo-two-title"></span>
+                <span class="promo-card__arrow" aria-hidden="true">→</span>
+              </a>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

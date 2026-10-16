@@ -1,0 +1,38 @@
+# Dependencies and generated output
+node_modules/
+dist/
+test-results/
+playwright-report/
+.vite/
+coverage/
+*.log
+
+# Local Azure Functions configuration
+function/local.settings.json
+function/local.settings.*.json
+!function/local.settings.example.json
+
+# Environment files and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.cer
+*.crt
+*.publishsettings
+
+# Local tools and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Temporary files and archives
+*.tmp
+*.bak
+*.zip
+*.tar
+*.tar.gz

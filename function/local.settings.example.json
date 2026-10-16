@@ -1,0 +1,12 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "node",
+    "MAINTENANCE_SITE_BASE_URL": "https://maintenance.example.com",
+    "PV_SERVICE_URL": "https://api.example.com/pv2",
+    "SHARED_SECRET_PRIVATE_KEY": "replace-with-a-48-byte-base64url-p384-private-scalar",
+    "RATE_LIMIT_WINDOW_SECONDS": "60",
+    "API_RATE_LIMIT": "30"
+  }
+}
