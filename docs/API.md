@@ -51,10 +51,10 @@ Example response with the example settings (HTTP 200):
 }
 ```
 
-Responses carry `Cache-Control: no-store`. Unlike the retired shim, `1002` is
-the **outer** result code; there is no nested `ret_data.result_code`, `pv_enc`
-or `pv_encrypt`. The URL-list entries mirror PV's current maintenance response.
-They do not enable login during maintenance or add additional routes here.
+Responses carry `Cache-Control: no-store`. The outer `result_code: 1002`
+instructs the client to display maintenance. `state: 1` identifies maintenance,
+and `res_ver: 0` prevents a resource update. The URL list supplies the existing
+PV page locations; account operations remain with the account service.
 
 Malformed forms, wrong app codes and unsupported content types return HTTP 200
 with `{"result_code":2,"ret_data":{}}`. Duplicate form keys and NUL values are

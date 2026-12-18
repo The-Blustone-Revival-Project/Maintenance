@@ -12,8 +12,8 @@ function configuredUrl(value, name, protocols) {
   return url.toString().replace(/\/+$/, "");
 }
 
-// Match PV's current maintenance envelope. This fallback never advertises worlds
-// or requests a resource update; it does not negotiate transport credentials.
+// An empty world list and resource version zero keep the client in maintenance
+// without starting a resource download. Numeric flags follow the PV wire format.
 export function createBaseInfoResponse(language, env = process.env) {
   const pv = configuredUrl(env.PV_SERVICE_URL, "PV_SERVICE_URL", ["http:", "https:"]);
   const web = configuredUrl(env.PV_WEB_BASE_URL, "PV_WEB_BASE_URL", ["https:"]);
@@ -60,8 +60,8 @@ export async function getBaseInfo(request) {
   } catch {
     return { status: 200, headers, jsonBody: { result_code: 2, ret_data: {} } };
   }
-  // Prefer in-game language over device locale. Never retain the remaining
-  // device fields or reflect them in logs, errors or responses.
+  // In-game language takes precedence over device locale. Device metadata is
+  // deliberately excluded from responses and application logs.
   const language = resolveLocale(form.get("lang")?.trim() || form.get("locale"));
   try {
     return { status: 200, headers, jsonBody: createBaseInfoResponse(language) };

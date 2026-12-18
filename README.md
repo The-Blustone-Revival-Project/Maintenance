@@ -1,15 +1,14 @@
 # Blustone Maintenance
 
-A single Azure Function that tells the Blustone native client the service is
-under maintenance. It is a standby discovery endpoint, independent of the PV VM.
+A small Azure Function that directs the Blustone native client to a localized
+maintenance page when the main service is unavailable.
 
 **One route: `POST /launcher/GetBaseInfo`.** A valid request receives HTTP 200,
 outer `result_code: 1002`, `state: 1` and `res_ver: 0`. The response links to
-maintenance pages hosted elsewhere. There are no website assets, frontend build,
-shared-secret exchange, tracker handlers, database or application credentials.
+maintenance pages hosted separately.
 
-Normal discovery remains with Platform-V. This Function does not forward to PV,
-monitor it or select when to fail over; routing belongs to infrastructure.
+Normal discovery is handled by Platform-V. Infrastructure selects this standby
+endpoint when needed; the Function returns the maintenance response directly.
 
 ## Develop and test
 
@@ -34,17 +33,19 @@ The example storage setting requires a running local storage emulator.
 | `MAINTENANCE_SITE_BASE_URL` | HTTPS page root; the Function appends `<language>/maintenance.html`. May include a storage release prefix. |
 | `COUNTRY_CODE` | Response country code; defaults to `US`. |
 
-These are URLs/settings, not credentials. The response shape matches the current
-PV maintenance contract, with resource version deliberately fixed to **zero**.
+The response follows the PV maintenance contract, with resource version fixed
+to **zero** so the client does not start a resource update.
 In-game `lang` takes precedence over device `locale`; missing/unknown language
 falls back to English. See [the API contract](docs/API.md).
 
-## Deployment status
+## Release package
 
-This revision is **source only and has not been deployed**. The deployment method
-is pending an operator decision; previous automatic publishing helpers were
-removed. See [deployment boundaries](docs/DEPLOYMENT.md) before replacing the old
-four-function deployment. Simplifying code does not eliminate Functions cold starts.
+GitHub releases include a Function source package and SHA-256 checksums. Extract
+the package and run `npm ci --omit=dev` in its directory to install the locked
+runtime dependencies. The package contains `host.json` at its root and can be
+used with your preferred Azure Functions deployment workflow.
 
-Licensed under [GPL-3.0-only](LICENSE). The former website and compatibility
-functions remain available in Git history.
+See [hosting and deployment](docs/DEPLOYMENT.md) for configuration, routing and
+verification guidance.
+
+Licensed under [GPL-3.0-only](LICENSE).

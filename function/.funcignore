@@ -1,6 +1,5 @@
 local.settings.json
 local.settings.*.json
 test/
-scripts/
 node_modules/.bin/
 node_modules/azure-functions-core-tools/
