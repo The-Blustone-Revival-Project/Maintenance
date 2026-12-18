@@ -1,28 +1,13 @@
 {
-  "name": "midgard-maintenance-page",
+  "name": "blustone-maintenance",
   "version": "1.0.0",
   "private": true,
-  "description": "Localized maintenance site with legacy-client compatibility endpoints.",
+  "description": "A single maintenance-discovery fallback for the Blustone native client.",
   "license": "GPL-3.0-only",
   "type": "module",
-  "engines": {
-    "node": ">=22.12 <25"
-  },
+  "engines": { "node": ">=22.12 <25" },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "deploy:function": "node scripts/deploy-function.js",
-    "preview": "vite preview",
-    "start:function": "node scripts/start-function.js",
-    "test": "playwright test",
-    "test:deploy": "node --test scripts/*.test.js",
-    "test:ui": "playwright test --ui",
-    "test:function": "npm --prefix function test",
-    "test:all": "npm run test:deploy && npm run test:function && npm test",
-    "check": "npm run build && npm run test:all"
-  },
-  "devDependencies": {
-    "@playwright/test": "1.63.0",
-    "vite": "8.3.0"
+    "test": "npm --prefix function test",
+    "check": "npm test"
   }
 }

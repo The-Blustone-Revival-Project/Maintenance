@@ -1,115 +1,63 @@
-# Function API
+# Maintenance discovery API
 
-The Azure Function project uses an empty route prefix, so every path below is
-rooted at the deployed Function App hostname. All routes are anonymous because
-they exist for compatibility with a legacy client. Place an appropriate gateway,
-rate limit, and monitoring layer in front of them before using them publicly.
+`POST /launcher/GetBaseInfo`, anonymous, form URL-encoded. No encryption envelope
+or authentication token is required for discovery. GET is not supported.
 
-Launcher and key-exchange responses include `Cache-Control: no-store`.
+| Request field | Behavior |
+| --- | --- |
+| `app_code` | Must be `_SR`. |
+| `lang` | In-game language, preferred over `locale`. |
+| `locale` | Device language fallback when `lang` is empty or absent. |
+| `res_ver` | Ignored; the maintenance response always returns zero. |
+| Other device/version fields | Accepted, unused and not logged or retained by this code. |
 
-When an application-level rate limit is exceeded, an endpoint returns
-`429 Too Many Requests` with a `Retry-After` header and a JSON error response.
-All Function routes share the same per-client allowance, which defaults to 30
-requests per 60 seconds. These counters are local to an individual Function host
-instance; the deployment edge should enforce the authoritative distributed rate
-limit.
+Languages: `en`, `ko`, `ja`, `zh`/`zh-CN`/`zh-Hans`,
+`zh-hant`/`zh-TW`/`zh-Hant`; region-style locale values such as `ja_JP` also work.
+The returned page directories are `en`, `ko`, `ja`, `zh-CN`, `zh-TW`.
 
-## `GET|POST /launcher/GetBaseInfo`
+Example request:
 
-Returns launcher configuration containing the localized maintenance-page URL.
-
-### Request
-
-The optional `locale` value may be supplied as a query parameter or an
-`application/x-www-form-urlencoded` body field. A query value takes precedence.
-Missing and unsupported locales fall back to English.
-
-Supported language families are English, Japanese, Korean, Simplified Chinese,
-and Traditional Chinese. Examples include `en_US`, `ja_JP`, `ko_KR`, `zh_CN`,
-and `zh_TW`. Other launcher fields are ignored.
-
-```http
-GET /launcher/GetBaseInfo?locale=ja_JP HTTP/1.1
-Host: api.example.com
+```sh
+curl -H 'Content-Type: application/x-www-form-urlencoded' \
+  --data 'app_code=_SR&lang=ja&res_ver=123' \
+  http://localhost:7071/launcher/GetBaseInfo
 ```
 
-### `200 OK`
-
-The exact `address` and `pv_url` values depend on deployment configuration.
+Example response with the example settings (HTTP 200):
 
 ```json
 {
-  "result_code": 1,
+  "result_code": 1002,
   "ret_data": {
-    "result_code": 1002,
-    "pv_url": "https://api.example.com/pv2",
-    "res_ver": 0,
-    "url_list": [
-      {
-        "url_key": "maintenance",
-        "address": "https://maintenance.example.com/ja/index.html",
-        "param_format": ""
-      }
-    ],
-    "auto_login": true,
+    "app_srv_list": [],
+    "app_srv_name_list": [],
+    "auto_login": 1,
     "client_option": [],
-    "hash_tag": []
+    "country_code": "US",
+    "forced_update": 0,
+    "hash_tag": [],
+    "pv_url": "http://api.example.com",
+    "res_ver": 0,
+    "sns_list": [0],
+    "state": 1,
+    "url_list": [
+      {"url_key": "_SR", "address": "https://pages.example.com", "param_format": ""},
+      {"url_key": "Main", "address": "https://pages.example.com", "param_format": ""},
+      {"url_key": "auth", "address": "https://pages.example.com", "param_format": ""},
+      {"url_key": "maintenance", "address": "https://pages.example.com/ja/maintenance.html", "param_format": ""},
+      {"url_key": "email_login", "address": "https://pages.example.com/ja/login.html", "param_format": "?app_code=%s&market=%d&lang=%s"}
+    ]
   }
 }
 ```
 
-### `500 Internal Server Error`
+Responses carry `Cache-Control: no-store`. Unlike the retired shim, `1002` is
+the **outer** result code; there is no nested `ret_data.result_code`, `pv_enc`
+or `pv_encrypt`. The URL-list entries mirror PV's current maintenance response.
+They do not enable login during maintenance or add additional routes here.
 
-Returned when `MAINTENANCE_SITE_BASE_URL` or `PV_SERVICE_URL` is missing or
-invalid.
-
-```json
-{
-  "error": "The launcher response is not configured correctly."
-}
-```
-
-## `POST /shared_secret/Exchange`
-
-Accepts a client public key and performs the legacy shared-secret exchange.
-
-### Request
-
-- Content type: `application/x-www-form-urlencoded`
-- Field: `publicKey` (required and the only form field)
-- Value: canonical Base64URL encoding of the expected 120-byte P-384 public-key
-  blob (23-byte DER prefix followed by an uncompressed 97-byte point)
-
-```http
-POST /shared_secret/Exchange HTTP/1.1
-Host: api.example.com
-Content-Type: application/x-www-form-urlencoded
-
-publicKey=<base64url-p384-public-key>
-```
-
-### `200 OK`
-
-The function performs P-384 ECDH with the configured persistent server private
-key, hashes the shared secret with SHA-384, and returns the server public key as
-120 raw bytes. The response is `application/octet-stream`; it is not JSON,
-Base64, URL-encoded, or newline-terminated.
-
-Response headers:
-
-- `PV-AccessToken`: an opaque, replaceable token
-- `pv-signature`: ordinary Base64 encoding of
-  `HMAC-SHA384(SHA384(ECDH secret), raw response body)`
-
-Missing, malformed, wrong-curve, wrong-format, or invalid-point input returns
-`400 Bad Request`. The submitted key is never echoed.
-
-## `POST /pv_tracker/RecordInstall`
-
-Compatibility placeholder. It ignores the request and returns an empty
-`200 OK` response.
-
-## `POST /pv_tracker/record_check_point`
-
-Compatibility placeholder. It ignores the request and returns an empty
-`200 OK` response.
+Malformed forms, wrong app codes and unsupported content types return HTTP 200
+with `{"result_code":2,"ret_data":{}}`. Duplicate form keys and NUL values are
+rejected. Bodies over 64 KiB return HTTP 413. Other methods return HTTP 405;
+the Functions host can reject them before the handler. Invalid URL configuration
+returns a generic HTTP 500 without exposing settings or request contents.

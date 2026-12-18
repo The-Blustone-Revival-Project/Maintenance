@@ -1,29 +1,14 @@
-# Security policy
+# Security
 
-## Reporting a vulnerability
+The maintenance discovery route is intentionally anonymous. It returns only
+operator-configured public URLs and a maintenance response. It does not accept
+account credentials, negotiate keys or expose account/game data.
 
-Do not open a public issue for a suspected vulnerability or exposed credential.
-Contact the repository maintainers privately through the security-reporting
-channel configured by the hosting organization.
+Device fields in discovery requests are not stored or logged by this code.
+Configure infrastructure diagnostics separately to avoid retaining them.
+The handler rejects duplicate form fields and bodies over 64 KiB after reading;
+set host/edge size limits too if stricter pre-buffering protection is needed.
 
-Include a concise description, affected component, reproduction steps, and
-impact. Do not include live credentials, private keys, or personal data.
-
-## Secret handling
-
-- Never commit `function/local.settings.json`, `.env` files, private keys,
-  certificates, connection strings, access tokens, or cloud publish profiles.
-- Use `function/local.settings.example.json` only as a schema reference.
-- Store production values in the deployment platform's secret manager.
-- Treat a secret as compromised if it has ever appeared in Git history, logs,
-  screenshots, chat, an issue, or a public artifact. Removing it from the latest
-  commit is not sufficient; rotate or revoke it.
-- Run a secret scanner before publishing and in continuous integration.
-
-## Deployment considerations
-
-The Function endpoints are anonymous for compatibility with a legacy client.
-The code includes per-instance rate limiting, but public deployments should also
-enforce distributed limits and monitoring outside the Function App. CORS or
-`Origin` filtering is not an abuse-control boundary for native clients and is not
-enabled by this project. See `docs/DEPLOYMENT.md` for the intended boundary.
+Keep Azure credentials and local settings outside Git. Restrict direct Function
+origin access when routing through Front Door. If a credential is exposed, revoke
+or rotate it; removing the file does not erase its history.

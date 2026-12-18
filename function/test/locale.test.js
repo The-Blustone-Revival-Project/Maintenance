@@ -29,7 +29,7 @@ for (const [locale, expected] of cases) {
 test("creates an HTTPS static website URL", () => {
   assert.equal(
     createMaintenanceUrl("https://maintenance.example.com/", "ja"),
-    "https://maintenance.example.com/ja/index.html",
+    "https://maintenance.example.com/ja/maintenance.html",
   );
 });
 

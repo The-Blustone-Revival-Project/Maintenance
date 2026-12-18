@@ -1,72 +1,71 @@
+// SPDX-License-Identifier: GPL-3.0-only
 import { createMaintenanceUrl, resolveLocale } from "./locale.js";
 
-const requireHttpsUrl = (value, settingName) => {
+const headers = { "Cache-Control": "no-store" };
+const MAX_BODY_BYTES = 64 * 1024;
+
+function configuredUrl(value, name, protocols) {
   const url = new URL(String(value || "").trim());
-  if (url.protocol !== "https:") {
-    throw new TypeError(`${settingName} must use HTTPS.`);
+  if (!protocols.includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+    throw new TypeError(`Invalid ${name}.`);
   }
-  return url.toString();
-};
+  return url.toString().replace(/\/+$/, "");
+}
 
-export const createBaseInfoResponse = (maintenanceUrl, pvServiceUrl) => ({
-  result_code: 1,
-  ret_data: {
+// Match PV's current maintenance envelope. This fallback never advertises worlds
+// or requests a resource update; it does not negotiate transport credentials.
+export function createBaseInfoResponse(language, env = process.env) {
+  const pv = configuredUrl(env.PV_SERVICE_URL, "PV_SERVICE_URL", ["http:", "https:"]);
+  const web = configuredUrl(env.PV_WEB_BASE_URL, "PV_WEB_BASE_URL", ["https:"]);
+  const maintenance = createMaintenanceUrl(env.MAINTENANCE_SITE_BASE_URL, language);
+  const entry = (url_key, address, param_format = "") => ({ url_key, address, param_format });
+  return {
     result_code: 1002,
-    pv_url: pvServiceUrl,
-    res_ver: 0,
-    url_list: [
-      {
-        url_key: "maintenance",
-        address: maintenanceUrl,
-        param_format: "",
-      },
-    ],
-    auto_login: true,
-    client_option: [],
-    hash_tag: [],
-  },
-});
+    ret_data: {
+      app_srv_list: [],
+      app_srv_name_list: [],
+      auto_login: 1,
+      client_option: [],
+      country_code: env.COUNTRY_CODE || "US",
+      forced_update: 0,
+      hash_tag: [],
+      pv_url: pv,
+      res_ver: 0,
+      sns_list: [0],
+      state: 1,
+      url_list: [
+        entry("_SR", web), entry("Main", web), entry("auth", web),
+        entry("maintenance", maintenance),
+        entry("email_login", `${web}/${language}/login.html`, "?app_code=%s&market=%d&lang=%s"),
+      ],
+    },
+  };
+}
 
-const getRequestedLocale = async (request) => {
-  const queryLocale = request.query.get("locale");
-  if (queryLocale !== null) return queryLocale;
-
+export async function getBaseInfo(request) {
+  if (request.method !== "POST") return { status: 405, headers: { ...headers, Allow: "POST" } };
+  const contentType = request.headers.get("content-type") || "";
+  if (contentType.split(";", 1)[0].trim().toLowerCase() !== "application/x-www-form-urlencoded") {
+    return { status: 200, headers, jsonBody: { result_code: 2, ret_data: {} } };
+  }
+  let form;
   try {
-    const formData = await request.formData();
-    return formData.get("locale");
+    const body = await request.text();
+    if (Buffer.byteLength(body, "utf8") > MAX_BODY_BYTES) return { status: 413, headers };
+    form = new URLSearchParams(body);
+    for (const key of new Set(form.keys())) {
+      if (form.getAll(key).length !== 1 || form.get(key).includes("\0")) throw new TypeError("Invalid form");
+    }
+    if (form.get("app_code") !== "_SR") throw new TypeError("Invalid app code");
   } catch {
-    return null;
+    return { status: 200, headers, jsonBody: { result_code: 2, ret_data: {} } };
   }
-};
-
-export const getBaseInfo = async (request) => {
+  // Prefer in-game language over device locale. Never retain the remaining
+  // device fields or reflect them in logs, errors or responses.
+  const language = resolveLocale(form.get("lang")?.trim() || form.get("locale"));
   try {
-    const language = resolveLocale(await getRequestedLocale(request));
-    const maintenanceUrl = createMaintenanceUrl(
-      process.env.MAINTENANCE_SITE_BASE_URL,
-      language,
-    );
-    const pvServiceUrl = requireHttpsUrl(
-      process.env.PV_SERVICE_URL,
-      "PV_SERVICE_URL",
-    );
-
-    return {
-      status: 200,
-      jsonBody: createBaseInfoResponse(maintenanceUrl, pvServiceUrl),
-      headers: {
-        "Cache-Control": "no-store",
-      },
-    };
-  } catch (error) {
-    return {
-      status: 500,
-      jsonBody: {
-        error: "The launcher response is not configured correctly.",
-      },
-      headers: {
-        "Cache-Control": "no-store",
-      },
-    };
+    return { status: 200, headers, jsonBody: createBaseInfoResponse(language) };
+  } catch {
+    return { status: 500, headers, jsonBody: { error: "Maintenance discovery is not configured correctly." } };
   }
-};
+}

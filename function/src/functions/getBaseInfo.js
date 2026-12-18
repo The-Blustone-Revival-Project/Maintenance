@@ -1,10 +1,10 @@
+// SPDX-License-Identifier: GPL-3.0-only
 import { app } from "@azure/functions";
 import { getBaseInfo } from "../getBaseInfo.js";
-import { withRateLimit } from "../rateLimit.js";
 
 app.http("GetBaseInfo", {
-  methods: ["GET", "POST"],
+  methods: ["POST"],
   authLevel: "anonymous",
   route: "launcher/GetBaseInfo",
-  handler: withRateLimit(getBaseInfo),
+  handler: getBaseInfo,
 });

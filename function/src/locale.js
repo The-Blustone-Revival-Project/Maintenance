@@ -17,8 +17,8 @@ export const resolveLocale = (value) => {
 export const createMaintenanceUrl = (baseUrl, language) => {
   const normalizedBaseUrl = String(baseUrl || "").trim().replace(/\/+$/, "");
   const parsedBaseUrl = new URL(`${normalizedBaseUrl}/`);
-  if (parsedBaseUrl.protocol !== "https:") {
+  if (parsedBaseUrl.protocol !== "https:" || parsedBaseUrl.username || parsedBaseUrl.password || parsedBaseUrl.search || parsedBaseUrl.hash) {
     throw new TypeError("MAINTENANCE_SITE_BASE_URL must use HTTPS.");
   }
-  return new URL(`${language}/index.html`, parsedBaseUrl).toString();
+  return new URL(`${language}/maintenance.html`, parsedBaseUrl).toString();
 };
