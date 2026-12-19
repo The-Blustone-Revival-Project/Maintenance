@@ -1,7 +1,10 @@
 # Maintenance discovery API
 
 `POST /launcher/GetBaseInfo`, anonymous, form URL-encoded. No encryption envelope
-or authentication token is required for discovery. GET is not supported.
+or authentication token is required for discovery. GET is reserved for the readiness contract described below.
+
+Both methods include `X-Blustone-Discovery-Origin: maintenance-function` for
+origin/failover diagnostics. This header does not change the native payload.
 
 | Request field | Behavior |
 | --- | --- |
@@ -61,3 +64,12 @@ with `{"result_code":2,"ret_data":{}}`. Duplicate form keys and NUL values are
 rejected. Bodies over 64 KiB return HTTP 413. Other methods return HTTP 405;
 the Functions host can reject them before the handler. Invalid URL configuration
 returns a generic HTTP 500 without exposing settings or request contents.
+
+## Infrastructure readiness
+
+`GET /launcher/GetBaseInfo` accepts no required body or account credentials. It
+validates the configured maintenance-response construction and returns HTTP 200
+with `{"status":"ok"}`, or HTTP 503 with `{"status":"unavailable"}` if the
+configuration is unusable. It does not return the native discovery envelope or
+echo request data. Use this GET contract for Front Door probes; native clients
+continue using POST. The project still registers exactly one function route.

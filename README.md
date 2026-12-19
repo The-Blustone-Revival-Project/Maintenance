@@ -3,9 +3,14 @@
 A small Azure Function that directs the Blustone native client to a localized
 maintenance page when the main service is unavailable.
 
-**One route: `POST /launcher/GetBaseInfo`.** A valid request receives HTTP 200,
+**One route: `/launcher/GetBaseInfo`.** Native clients POST; a valid request receives HTTP 200,
 outer `result_code: 1002`, `state: 1` and `res_ver: 0`. The response links to
 maintenance pages hosted separately.
+
+GET on the same route is a small readiness contract for infrastructure health
+probes: HTTP 200 with `{"status":"ok"}` when the configured maintenance response
+can be built, otherwise HTTP 503. It does not return discovery data. Current main
+adds this probe support after the v1.0.0 release; the release tag is unchanged.
 
 Normal discovery is handled by Platform-V. Infrastructure selects this standby
 endpoint when needed; the Function returns the maintenance response directly.

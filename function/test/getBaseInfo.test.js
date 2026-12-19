@@ -22,7 +22,7 @@ function request(form = { app_code: "_SR", lang: "en", res_ver: "123" }) {
 
 test("matches the documented PV maintenance envelope and numeric field types", async () => {
   const response = await getBaseInfo(request({ app_code: "_SR", lang: "ja", res_ver: "123" }));
-  const api = readFileSync(new URL("../../docs/API.md", import.meta.url), "utf8");
+  const api = readFileSync(new URL("../../docs/API.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   const expected = JSON.parse(api.match(/```json\n([\s\S]*?)\n```/)[1]);
   assert.equal(response.status, 200);
   assert.equal(response.headers["Cache-Control"], "no-store");
@@ -63,7 +63,7 @@ test("preserves configured release prefixes and permits an HTTP native origin", 
 });
 
 test("rejects unsupported methods, content types, duplicate keys and wrong applications", async () => {
-  assert.equal((await getBaseInfo({ method: "GET" })).status, 405);
+  assert.equal((await getBaseInfo({ method: "PUT" })).status, 405);
   const json = new HttpRequest({ method: "POST", url: "https://example.com", headers: { "content-type": "application/json" }, body: { string: "{}" } });
   assert.equal((await getBaseInfo(json)).jsonBody.result_code, 2);
   assert.equal((await getBaseInfo(request({ app_code: "other" }))).jsonBody.result_code, 2);
@@ -96,4 +96,15 @@ test("configuration errors reveal no settings and do not leak between calls", as
 
 test("the project contains exactly one function registration", () => {
   assert.deepEqual(readdirSync(new URL("../src/functions/", import.meta.url)), ["getBaseInfo.js"]);
+});
+
+test("GET probes response construction without parsing or exposing caller input", async () => {
+  const response = await getBaseInfo({ method: "GET", text() { throw Error("must not read body"); } });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.jsonBody, { status: "ok" });
+  assert.equal(response.headers["X-Blustone-Discovery-Origin"], "maintenance-function");
+  process.env.PV_SERVICE_URL = "";
+  const unhealthy = await getBaseInfo({ method: "GET" });
+  assert.equal(unhealthy.status, 503);
+  assert.deepEqual(unhealthy.jsonBody, { status: "unavailable" });
 });

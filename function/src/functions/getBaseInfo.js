@@ -3,7 +3,7 @@ import { app } from "@azure/functions";
 import { getBaseInfo } from "../getBaseInfo.js";
 
 app.http("GetBaseInfo", {
-  methods: ["POST"],
+  methods: ["GET", "POST"],
   authLevel: "anonymous",
   route: "launcher/GetBaseInfo",
   handler: getBaseInfo,

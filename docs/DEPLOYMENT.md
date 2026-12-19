@@ -40,9 +40,14 @@ Preserve the native client's HTTP access where needed, HTTPS to the origin,
 and HTTPS for browser pages. A client-facing HTTPS redirect can fail in the legacy
 client. The advertised native `pv_url` scheme is independently configurable.
 
-For Front Door priority failover, plan a meaningful GET/HEAD probe path common
-to both origins. This application's discovery route accepts POST; GET returns
-405, so discovery itself is unsuitable as a Front Door health-probe target.
+For Front Door priority failover, put the primary discovery service and this
+Function in the same discovery-only origin group, with primary priority 1 and
+fallback priority 2. Use **GET `/launcher/GetBaseInfo`** as their shared health
+probe: both must return HTTP 200 only when their own discovery dependency is
+ready. In this Function, GET constructs and validates the configured maintenance
+response without returning it; failure returns HTTP 503. Native discovery remains
+POST. No additional function registration is needed. Keep caching disabled and
+verify origin host headers, certificate validation, failure and automatic recovery.
 
 Scale-to-zero hosting can introduce cold-start latency. Choose hosting capacity
 and evaluate idle startup against the client's timeout. Keep the handler's

@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { createMaintenanceUrl, resolveLocale } from "./locale.js";
 
-const headers = { "Cache-Control": "no-store" };
+const headers = {
+  "Cache-Control": "no-store",
+  "X-Blustone-Discovery-Origin": "maintenance-function",
+};
 const MAX_BODY_BYTES = 64 * 1024;
 
 function configuredUrl(value, name, protocols) {
@@ -43,7 +46,18 @@ export function createBaseInfoResponse(language, env = process.env) {
 }
 
 export async function getBaseInfo(request) {
-  if (request.method !== "POST") return { status: 405, headers: { ...headers, Allow: "POST" } };
+  // Front Door supports GET/HEAD probes, not POST. Keep one registered route:
+  // GET checks that the configured maintenance response can actually be built;
+  // native clients continue to POST the original discovery contract below.
+  if (request.method === "GET") {
+    try {
+      createBaseInfoResponse("en");
+      return { status: 200, headers, jsonBody: { status: "ok" } };
+    } catch {
+      return { status: 503, headers, jsonBody: { status: "unavailable" } };
+    }
+  }
+  if (request.method !== "POST") return { status: 405, headers: { ...headers, Allow: "GET, POST" } };
   const contentType = request.headers.get("content-type") || "";
   if (contentType.split(";", 1)[0].trim().toLowerCase() !== "application/x-www-form-urlencoded") {
     return { status: 200, headers, jsonBody: { result_code: 2, ret_data: {} } };
